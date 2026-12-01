@@ -23,7 +23,12 @@ export interface RateLimitResult {
  * last minute's hits still count. Smooths out the "double burst" a plain
  * fixed window allows at the boundary, using just two counters.
  */
-export function slidingWindowEstimate(previousCount: number, currentCount: number, elapsedInWindowMs: number, windowMs: number): number {
+export function slidingWindowEstimate(
+  previousCount: number,
+  currentCount: number,
+  elapsedInWindowMs: number,
+  windowMs: number,
+): number {
   const overlap = Math.max(0, 1 - elapsedInWindowMs / windowMs);
   return previousCount * overlap + currentCount;
 }

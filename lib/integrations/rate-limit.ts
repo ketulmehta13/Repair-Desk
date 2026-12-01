@@ -44,7 +44,9 @@ export function rateLimiter(): RateLimiterAdapter {
   const env = serverEnv();
   if (env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN) {
     logger.info("rate-limit: using Upstash Redis");
-    instance = new UpstashRateLimiter(new Redis({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN }));
+    instance = new UpstashRateLimiter(
+      new Redis({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN }),
+    );
   } else {
     instance = new PostgresRateLimiter(db);
   }

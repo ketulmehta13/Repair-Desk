@@ -23,7 +23,8 @@ beforeEach(async () => {
 describe("PostgresRateLimiter", () => {
   it("allows 5 logins a minute, then blocks", async () => {
     const rl = new PostgresRateLimiter(client, clock().now);
-    for (let i = 1; i <= 5; i++) expect(await rl.limit("login", "1.2.3.4")).toMatchObject({ success: true, remaining: 5 - i });
+    for (let i = 1; i <= 5; i++)
+      expect(await rl.limit("login", "1.2.3.4")).toMatchObject({ success: true, remaining: 5 - i });
     expect(await rl.limit("login", "1.2.3.4")).toMatchObject({ success: false, remaining: 0 });
   });
 

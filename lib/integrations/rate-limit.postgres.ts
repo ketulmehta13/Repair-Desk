@@ -1,7 +1,13 @@
 import "server-only";
 import type { PrismaClient } from "@/lib/generated/prisma/client";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { RATE_LIMITS, slidingWindowEstimate, windowIndex, type RateLimitBucket, type RateLimitResult } from "./rate-limit.core";
+import {
+  RATE_LIMITS,
+  slidingWindowEstimate,
+  windowIndex,
+  type RateLimitBucket,
+  type RateLimitResult,
+} from "./rate-limit.core";
 
 /**
  * Rate limiter backed by the app's own Postgres database — no extra service needed.
