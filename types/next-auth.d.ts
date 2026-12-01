@@ -18,5 +18,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: AppRole;
+    /** Epoch seconds of sign-in; enforces the 12h maximum session length. */
+    loginAt?: number;
   }
 }

@@ -49,3 +49,15 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 export async function logout() {
   await signOut({ redirectTo: "/login" });
 }
+
+/** Called by the browser idle timer after 30 minutes of inactivity. */
+export async function idleLogout() {
+  await signOut({ redirectTo: "/login?reason=idle" });
+}
+
+/**
+ * Keep-alive for an active user who isn't making requests (e.g. reading a long
+ * job page). The POST goes through proxy.ts, which re-signs the session cookie
+ * with a fresh 30-minute expiry; the action itself has nothing to do.
+ */
+export async function keepSessionAlive(): Promise<void> {}

@@ -19,7 +19,7 @@ A shop owner creates a job card when a customer drops off a device and assigns i
 | **Customer** (no account) | Mobile tracking page via a private link · approve/decline the quote and pay online after a WhatsApp OTP · invoice after payment |
 | **System** | WhatsApp at every step · Razorpay payment links + verified webhook · daily reminders (48h quotes, 7-day pickups) · OTP cleanup |
 
-Production standards: server-side permission checks everywhere, Zod validation on every input, rate limiting, security headers/CSP, structured JSON logs, audit trail, soft deletes, money as integer paise, India-time (IST) day boundaries.
+Production standards: server-side permission checks everywhere, Zod validation on every input, rate limiting, staff session timeouts (30 min idle with a 2-min warning, 12 h max), security headers/CSP, structured JSON logs, audit trail, soft deletes, money as integer paise, India-time (IST) day boundaries.
 
 ## Screenshots
 

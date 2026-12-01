@@ -31,6 +31,9 @@ Legend: **U** = unit (`tests/unit`), **I** = integration (`tests/integration`), 
 | AUTH-05 | Technician opens admin area | As technician, open `/admin/jobs` | Redirected to `/tech` | U `access.test.ts` |
 | AUTH-06 | Open-redirect attempt | `callbackUrl=https://evil.com` on login | Ignored; user goes to their own home | U `access.test.ts` |
 | AUTH-07 | Deactivated technician | Deactivate a technician, then they sign in / refresh | Login refused; existing session loses access on next request | I `admin-services.int.test.ts`, M |
+| AUTH-09 | Idle sign-out | Signed in as staff, leave the tab untouched 28 min, then 30 min | Warning toast with "Stay signed in" at 28 min; signed out to `/login?reason=idle` with an explanation at 30 min; a request after 30 idle minutes is also refused server-side | U `session-policy.test.ts`, M |
+| AUTH-10 | Maximum session length | Stay active for 12 hours after signing in | Session ends at 12h regardless of activity; must sign in again | U `session-policy.test.ts` |
+| AUTH-11 | Activity in another tab | Two staff tabs open; work in one, leave the other idle | Neither tab warns or signs out while one is in use | M |
 
 ### Job state machine (`lib/jobs/transitions.ts`, `lib/services/job.service.ts`)
 
