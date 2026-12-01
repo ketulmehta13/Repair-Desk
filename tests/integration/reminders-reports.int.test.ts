@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const send = vi.hoisted(() => vi.fn(async () => ({ id: "msg" })));
+const send = vi.hoisted(() => vi.fn(async (_message: { toPhone: string; body: string }) => ({ id: "msg" })));
 vi.mock("@/lib/integrations/whatsapp", () => ({ whatsapp: () => ({ name: "mock", send }) }));
 vi.mock("@/lib/db", async () => {
   const { createTestClient } = await import("./test-db");
