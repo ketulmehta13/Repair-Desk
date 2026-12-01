@@ -261,6 +261,17 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+// Rate-limit counters shared by every server instance (see lib/integrations/rate-limit.postgres.ts).
+// One row per bucket + key + fixed window, e.g. "login:203.0.113.7:29581234".
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("rate_limits")
+}
+
 // Atomic named counters (e.g. "job_number" → RD-1042). Incremented inside the job-creation transaction.
 model Counter {
   key   String @id

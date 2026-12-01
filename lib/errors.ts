@@ -1,5 +1,5 @@
-// One error shape for the whole app, so server actions and route handlers can
-// return a consistent `{ error: { code, message } }` payload.
+// One error type for the whole app; server actions turn it into an ActionState
+// (lib/actions/result.ts) and route handlers into a JSON error response.
 
 export const ERROR_STATUS = {
   VALIDATION: 400,
@@ -32,14 +32,3 @@ export function isAppError(error: unknown): error is AppError {
   return error instanceof AppError;
 }
 
-export interface ErrorPayload {
-  error: { code: ErrorCode; message: string; details?: Record<string, unknown> };
-}
-
-/** Converts any thrown value into the public error payload (never leaks internals). */
-export function toErrorPayload(error: unknown): ErrorPayload {
-  if (isAppError(error)) {
-    return { error: { code: error.code, message: error.message, details: error.details } };
-  }
-  return { error: { code: "INTERNAL", message: "Something went wrong. Please try again." } };
-}

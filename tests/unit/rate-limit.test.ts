@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { MemoryRateLimiter, RATE_LIMITS } from "@/lib/integrations/rate-limit.core";
+import { MemoryRateLimiter, RATE_LIMITS, slidingWindowEstimate, windowIndex } from "@/lib/integrations/rate-limit.core";
+
+describe("sliding window maths", () => {
+  it("weights the previous window by how much of it still overlaps", () => {
+    expect(slidingWindowEstimate(10, 2, 0, 60_000)).toBe(12); // start of window: all of previous counts
+    expect(slidingWindowEstimate(10, 2, 30_000, 60_000)).toBe(7); // halfway: half of previous
+    expect(slidingWindowEstimate(10, 2, 60_000, 60_000)).toBe(2); // end: none of previous
+  });
+
+  it("numbers windows identically on every server", () => {
+    expect(windowIndex(119_999, 60_000)).toBe(1);
+    expect(windowIndex(120_000, 60_000)).toBe(2);
+  });
+});
 
 function clock(start = 1_000_000) {
   let now = start;

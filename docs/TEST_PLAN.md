@@ -11,7 +11,7 @@ How RepairDesk is tested, and every test case with where it is automated.
 | End-to-end | Playwright | `npm run test:e2e` | Postgres + Chromium | The whole product through the browser, on a production build (`*_e2e` DB, auto-seeded) |
 | Manual | Human | — | running app | Look & feel, responsiveness, print layouts |
 
-All external services (Twilio, Razorpay, Cloudinary, Upstash) run as **mock adapters** in every automated level, so no test sends a message or moves money.
+All external services (Twilio, Razorpay, Cloudinary) run as **mock adapters** in every automated level, so no test sends a message or moves money. Rate limits run on the real Postgres limiter.
 
 Every pull request runs lint → typecheck → unit → build, plus integration and E2E jobs (`.github/workflows/ci.yml`).
 
@@ -25,7 +25,8 @@ Legend: **U** = unit (`tests/unit`), **I** = integration (`tests/integration`), 
 |---|---|---|---|---|
 | AUTH-01 | Admin signs in | Log in with admin demo credentials | Lands on `/admin` dashboard | E `repair-flow.spec.ts` |
 | AUTH-02 | Wrong password | Log in with a wrong password | "Incorrect email or password"; no session | M |
-| AUTH-03 | Login rate limit | 6 wrong logins within a minute from one IP | 6th returns "Too many login attempts" | U `rate-limit.test.ts`, M |
+| AUTH-03 | Login rate limit | 6 wrong logins within a minute from one IP | 6th returns "Too many login attempts" | U `rate-limit.test.ts`, I `rate-limit.int.test.ts`, M |
+| AUTH-08 | Rate limit holds across servers and concurrency | 20 simultaneous attempts; two limiter instances sharing a key; requests just after a window boundary | Exactly 5 pass; instances share the count; no double burst at the boundary | I `rate-limit.int.test.ts` |
 | AUTH-04 | Anonymous access to admin | Open `/admin` logged out | 307 redirect to `/login?callbackUrl=/admin` | U `access.test.ts`, E |
 | AUTH-05 | Technician opens admin area | As technician, open `/admin/jobs` | Redirected to `/tech` | U `access.test.ts` |
 | AUTH-06 | Open-redirect attempt | `callbackUrl=https://evil.com` on login | Ignored; user goes to their own home | U `access.test.ts` |

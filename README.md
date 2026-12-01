@@ -56,7 +56,7 @@ flowchart LR
       W[WhatsApp · Twilio]
       R[Payments · Razorpay]
       U[Uploads · Cloudinary]
-      L[Rate limit · Upstash]
+      L[Rate limit · Postgres / optional Upstash]
     end
   end
 
@@ -82,6 +82,7 @@ Key decisions:
 - **One way to change a job's status.** Pages, actions, the webhook and crons all call `transitionJob()` in [`lib/services/job.service.ts`](lib/services/job.service.ts). The rules are data in [`lib/jobs/transitions.ts`](lib/jobs/transitions.ts). Each change runs in one DB transaction (status + timeline event + audit row + payment) with an optimistic lock, and WhatsApp is sent only after commit; a failed message never undoes the change.
 - **Permissions on the server.** `proxy.ts` is only the first gate; every server action and route handler re-checks the role, and technicians get a 404 for jobs that aren't theirs.
 - **Every external service behind an adapter** with a mock fallback, so the whole app runs locally with only Postgres.
+- **Rate limiting without an extra service.** Login (5/min per IP) and OTP sends (3/10 min per phone) are counted in Postgres with an atomic upsert and a sliding window ([`rate-limit.postgres.ts`](lib/integrations/rate-limit.postgres.ts)), so limits hold across all serverless instances. Upstash Redis is an optional drop-in.
 
 ## Job status state machine
 
@@ -107,7 +108,7 @@ stateDiagram-v2
 
 ## Tech stack
 
-Next.js 16 (App Router, Turbopack) · TypeScript (strict) · Tailwind CSS 4 + shadcn/ui + lucide-react · PostgreSQL + Prisma 7 · Auth.js v5 (credentials, bcrypt) · Zod · Razorpay · Twilio WhatsApp · Cloudinary · Upstash Redis · Recharts · Vitest · Playwright · GitHub Actions · Vercel.
+Next.js 16 (App Router, Turbopack) · TypeScript (strict) · Tailwind CSS 4 + shadcn/ui + lucide-react · PostgreSQL + Prisma 7 · Auth.js v5 (credentials, bcrypt) · Zod · Razorpay · Twilio WhatsApp · Cloudinary · Recharts · Vitest · Playwright · GitHub Actions · Vercel.
 
 ## Getting started
 
@@ -147,7 +148,7 @@ Without any integration keys, WhatsApp messages are printed to the server consol
 | `RAZORPAY_WEBHOOK_SECRET` | with Razorpay | Verifies webhook signatures |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | optional | WhatsApp via Twilio (sandbox or approved sender) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | optional | Signed photo uploads |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended in prod | Shared rate limits across serverless instances |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | optional | Only if you prefer Redis for rate limits. By default they're stored in Postgres (`rate_limits` table), shared by every server instance |
 | `TEST_DATABASE_URL`, `E2E_DATABASE_URL` | optional | Override the auto-derived `*_test` / `*_e2e` databases |
 | `WHATSAPP_MOCK_OUTBOX` | dev/test | Mock WhatsApp also appends messages to this file (E2E reads OTPs from it) |
 
@@ -181,7 +182,7 @@ Test cases are listed in [docs/TEST_PLAN.md](docs/TEST_PLAN.md). CI ([.github/wo
 
 1. Import the repo at [vercel.com/new](https://vercel.com/new). Set **Build Command** to `npm run vercel-build` (runs `prisma generate && prisma migrate deploy && next build`).
 2. Create a Postgres database (Neon via **Storage**, or neon.tech directly). Set `DATABASE_URL` (pooled) and `DIRECT_DATABASE_URL` (direct).
-3. Add `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `SHOP_NAME`, and any integration keys. Add **Upstash Redis** for shared rate limits.
+3. Add `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `SHOP_NAME`, and any integration keys. (Rate limits need no extra service: they're kept in Postgres.)
 4. **Settings → Functions → Region**: pick the region of your database (e.g. Mumbai `bom1` / Singapore `sin1`).
 5. Deploy. Crons in [`vercel.json`](vercel.json) are registered automatically (daily; Hobby plans allow daily schedules).
 6. Optional demo data: run `npm run db:seed` locally with `DATABASE_URL` pointing at the new database (it wipes data first).
@@ -205,7 +206,7 @@ app/api/cron/*            Scheduled jobs
 app/api/{jobs,reports}    CSV exports
 components/{ui,layout,common,jobs,tracking,dashboard,people}
 lib/services              Business logic (job.service = the state machine entry point)
-lib/integrations          Twilio, Razorpay, Cloudinary, Upstash adapters (+ mocks)
+lib/integrations          Twilio, Razorpay, Cloudinary adapters (+ mocks), rate limiter (Postgres, optional Upstash)
 lib/validations           Zod schemas
 lib/auth.ts, lib/authz.ts Auth.js config and server-side guards
 prisma/                   Schema, migrations, seed

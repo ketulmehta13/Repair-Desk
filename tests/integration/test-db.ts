@@ -29,6 +29,6 @@ export function createTestClient(): PrismaClient {
 /** Empties every table, children first. */
 export async function resetDatabase(client: PrismaClient) {
   await client.$executeRawUnsafe(
-    `TRUNCATE TABLE audit_logs, notifications, payments, job_events, job_photos, jobs, customers, otp_codes, webhook_events, counters, users RESTART IDENTITY CASCADE`,
+    `TRUNCATE TABLE audit_logs, notifications, payments, job_events, job_photos, jobs, customers, otp_codes, webhook_events, counters, rate_limits, users RESTART IDENTITY CASCADE`,
   );
 }

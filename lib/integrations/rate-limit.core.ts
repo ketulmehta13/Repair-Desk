@@ -16,7 +16,24 @@ export interface RateLimitResult {
   resetAt: number;
 }
 
-/** Sliding-log limiter for local dev and tests. Single-process only. */
+/**
+ * Sliding-window-counter estimate (the algorithm Upstash and Cloudflare use).
+ * Two fixed windows are stored; the previous one is weighted by how much of it
+ * still overlaps the sliding window. E.g. 30% into the current minute, 70% of
+ * last minute's hits still count. Smooths out the "double burst" a plain
+ * fixed window allows at the boundary, using just two counters.
+ */
+export function slidingWindowEstimate(previousCount: number, currentCount: number, elapsedInWindowMs: number, windowMs: number): number {
+  const overlap = Math.max(0, 1 - elapsedInWindowMs / windowMs);
+  return previousCount * overlap + currentCount;
+}
+
+/** Window number for a timestamp (all servers agree, since it's derived from wall-clock time). */
+export function windowIndex(nowMs: number, windowMs: number): number {
+  return Math.floor(nowMs / windowMs);
+}
+
+/** Sliding-log limiter for unit tests (single process only; production uses Postgres or Upstash). */
 export class MemoryRateLimiter {
   private readonly hits = new Map<string, number[]>();
 
