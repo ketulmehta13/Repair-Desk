@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger";
 import { jobStatusSchema, transitionInputSchema } from "@/lib/validations/job";
 import { createPrismaJobRepository, type JobRepository } from "./job.repository";
 import { createJobNotifier, type JobNotifier } from "./notification.service";
+import { ensurePaymentLink } from "./payment.service";
 
 // THE single entry point for changing a job's status. Pages, server actions,
 // route handlers and crons must call transitionJob(); nothing else may write
@@ -30,6 +31,8 @@ export interface JobServiceDeps {
   now?: () => Date;
   /** Runs work after the response is sent. Defaults to Next's `after()`. */
   defer?: (task: () => Promise<void>) => void;
+  /** Best-effort follow-ups after commit (e.g. create the payment link once READY). */
+  afterCommit?: (jobId: string, to: JobStatus) => Promise<void>;
 }
 
 export function createJobService(deps: JobServiceDeps) {
@@ -88,6 +91,10 @@ export function createJobService(deps: JobServiceDeps) {
         .jobStatusChanged(job.id, to.data)
         .catch((error) => logger.error("notification.unexpected", { jobId, error })),
     );
+    if (deps.afterCommit) {
+      const hook = deps.afterCommit;
+      defer(() => hook(job.id, to.data).catch((error) => logger.error("job.after_commit_failed", { jobId, to: to.data, error })));
+    }
 
     return { jobId: job.id, jobNumber: job.jobNumber, from: job.status, to: to.data };
   }
@@ -98,7 +105,15 @@ export function createJobService(deps: JobServiceDeps) {
 let defaultService: ReturnType<typeof createJobService> | undefined;
 
 function service() {
-  defaultService ??= createJobService({ repo: createPrismaJobRepository(), notifier: createJobNotifier() });
+  defaultService ??= createJobService({
+    repo: createPrismaJobRepository(),
+    notifier: createJobNotifier(),
+    // Pre-create the payment link as soon as the job is READY, so "Pay now" is instant.
+    // If this fails, the tracking page creates it on demand instead.
+    afterCommit: async (jobId, to) => {
+      if (to === "READY") await ensurePaymentLink(jobId);
+    },
+  });
   return defaultService;
 }
 

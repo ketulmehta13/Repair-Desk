@@ -14,6 +14,8 @@ const envSchema = z.object({
   APP_URL: z.url().default("http://localhost:3000"),
   SHOP_NAME: z.string().default("RepairDesk"),
   CRON_SECRET: optional,
+  /** Dev/test only: the mock WhatsApp adapter appends each message here (E2E reads OTPs from it). */
+  WHATSAPP_MOCK_OUTBOX: optional,
 
   RAZORPAY_KEY_ID: optional,
   RAZORPAY_KEY_SECRET: optional,

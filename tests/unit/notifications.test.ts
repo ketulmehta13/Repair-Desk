@@ -70,7 +70,7 @@ describe("job notifier", () => {
     customer: { name: "Aarav Sharma", phone: "9876543210" },
   };
   let send: ReturnType<typeof vi.fn<WhatsAppAdapter["send"]>>;
-  const adapter = (): WhatsAppAdapter => ({ name: "test", send });
+  const adapter = (): WhatsAppAdapter => ({ name: "mock", send });
 
   beforeEach(() => {
     findUnique.mockReset().mockResolvedValue(JOB);

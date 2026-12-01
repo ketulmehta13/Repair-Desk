@@ -188,6 +188,8 @@ model Payment {
   jobId                 String
   // Null for cash payments recorded by an admin.
   razorpayPaymentLinkId String?       @unique
+  // Hosted checkout URL for the link (Razorpay's short_url); reused instead of creating duplicates.
+  linkUrl               String?
   razorpayPaymentId     String?       @unique
   amountPaise           Int
   status                PaymentStatus @default(CREATED)
