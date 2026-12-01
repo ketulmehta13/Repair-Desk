@@ -1,6 +1,6 @@
 import "server-only";
-import { after } from "next/server";
 import { z } from "zod";
+import { deferAfterResponse } from "@/lib/defer";
 import type { CurrentUser } from "@/lib/authz";
 import { AppError } from "@/lib/errors";
 import type { JobStatus } from "@/lib/generated/prisma/enums";
@@ -30,16 +30,6 @@ export interface JobServiceDeps {
   now?: () => Date;
   /** Runs work after the response is sent. Defaults to Next's `after()`. */
   defer?: (task: () => Promise<void>) => void;
-}
-
-function deferAfterResponse(task: () => Promise<void>) {
-  try {
-    // On Vercel, `after` keeps the function alive until the task finishes.
-    after(task);
-  } catch {
-    // Outside a request (scripts, tests): run detached.
-    void task();
-  }
 }
 
 export function createJobService(deps: JobServiceDeps) {

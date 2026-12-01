@@ -28,6 +28,44 @@ export function formatPhone(phone: string): string {
   return /^\d{10}$/.test(phone) ? `${phone.slice(0, 5)} ${phone.slice(5)}` : phone;
 }
 
+// Always format in shop time: servers run in UTC, browsers in the viewer's zone, and
+// both must print the same string (also avoids React hydration mismatches).
+const SHOP_TIME_ZONE = "Asia/Kolkata";
+const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: SHOP_TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const dateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: SHOP_TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const dayMonthFormatter = new Intl.DateTimeFormat("en-IN", { timeZone: SHOP_TIME_ZONE, day: "numeric", month: "short" });
+
+/** "1 Dec 2026" */
+export function formatDate(date: Date | string): string {
+  return dateFormatter.format(new Date(date));
+}
+
+/** "1 Dec, 4:05 pm" */
+export function formatDateTime(date: Date | string): string {
+  return dateTimeFormatter.format(new Date(date));
+}
+
+/** "1 Dec" (chart axes) */
+export function formatDayMonth(date: Date | string): string {
+  return dayMonthFormatter.format(new Date(date));
+}
+
+/** Date → "2026-12-01" in shop time, for <input type="date"> values. */
+export function toShopDateInput(date: Date | string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TIME_ZONE }).format(new Date(date));
+}
+
 /** "Arjun Mehta" → "AM" */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
