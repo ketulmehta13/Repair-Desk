@@ -1,0 +1,268 @@
+// RepairDesk data model.
+// Money is always stored as integer paise (1 INR = 100 paise) to avoid float rounding.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  TECHNICIAN
+}
+
+enum DeviceType {
+  PHONE
+  LAPTOP
+  TABLET
+  APPLIANCE
+  OTHER
+}
+
+enum JobStatus {
+  RECEIVED
+  DIAGNOSED
+  QUOTE_SENT
+  APPROVED
+  REJECTED
+  IN_REPAIR
+  READY
+  PAID
+  DELIVERED
+  RETURNED
+  CANCELLED
+}
+
+enum PhotoType {
+  BEFORE
+  AFTER
+}
+
+enum ActorType {
+  ADMIN
+  TECHNICIAN
+  CUSTOMER
+  SYSTEM
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+}
+
+enum PaymentMethod {
+  ONLINE
+  CASH
+}
+
+enum NotificationChannel {
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+// ─── Models ─────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  avatarUrl    String?
+  // Soft delete: technicians are deactivated, never deleted, so history stays intact.
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignedJobs   Job[]      @relation("AssignedTechnician")
+  uploadedPhotos JobPhoto[]
+  auditLogs      AuditLog[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique @db.VarChar(10)
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jobs Job[]
+
+  @@index([phone])
+  @@index([name])
+  @@map("customers")
+}
+
+model Job {
+  id                  String     @id @default(cuid())
+  jobNumber           String     @unique
+  customerId          String
+  technicianId        String?
+  deviceType          DeviceType
+  brand               String
+  model               String
+  serialOrImei        String?
+  problemDescription  String
+  accessoriesReceived String?
+  status              JobStatus  @default(RECEIVED)
+  diagnosisNotes      String?
+  quoteAmountPaise    Int?
+  finalAmountPaise    Int?
+  // Optional fee charged when a rejected device is returned unrepaired.
+  diagnosisFeePaise   Int?
+  trackingToken       String     @unique
+  expectedReadyAt     DateTime?
+
+  // Denormalised milestone timestamps: cheaper for crons/dashboard than scanning JobEvent.
+  quoteSentAt          DateTime?
+  readyAt              DateTime?
+  deliveredAt          DateTime?
+  quoteReminderSentAt  DateTime?
+  pickupReminderSentAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  technician    User?          @relation("AssignedTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  photos        JobPhoto[]
+  events        JobEvent[]
+  payments      Payment[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([technicianId])
+  @@index([customerId])
+  @@index([createdAt])
+  @@map("jobs")
+}
+
+model JobPhoto {
+  id           String    @id @default(cuid())
+  jobId        String
+  url          String
+  type         PhotoType
+  uploadedById String
+  createdAt    DateTime  @default(now())
+
+  job        Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([jobId])
+  @@map("job_photos")
+}
+
+model JobEvent {
+  id         String     @id @default(cuid())
+  jobId      String
+  fromStatus JobStatus?
+  toStatus   JobStatus
+  actorType  ActorType
+  actorId    String?
+  note       String?
+  createdAt  DateTime   @default(now())
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, createdAt])
+  @@map("job_events")
+}
+
+model Payment {
+  id                    String        @id @default(cuid())
+  jobId                 String
+  // Null for cash payments recorded by an admin.
+  razorpayPaymentLinkId String?       @unique
+  razorpayPaymentId     String?       @unique
+  amountPaise           Int
+  status                PaymentStatus @default(CREATED)
+  method                PaymentMethod
+  // When money was actually received; drives revenue KPIs and reports.
+  paidAt                DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@index([jobId])
+  @@index([status, paidAt])
+  @@map("payments")
+}
+
+// Idempotency ledger for inbound webhooks: a unique eventId means a replay is a no-op.
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  eventId    String   @unique
+  receivedAt DateTime @default(now())
+
+  @@map("webhook_events")
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  phone     String    @db.VarChar(10)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  jobId     String
+  channel   NotificationChannel @default(WHATSAPP)
+  template  String
+  status    NotificationStatus
+  error     String?
+  createdAt DateTime            @default(now())
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// Atomic named counters (e.g. "job_number" → RD-1042). Incremented inside the job-creation transaction.
+model Counter {
+  key   String @id
+  value Int
+
+  @@map("counters")
+}

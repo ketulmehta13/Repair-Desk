@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: repairdesk-db
+    restart: unless-stopped
+    environment:
+      # Local development credentials only — never reuse in production.
+      POSTGRES_USER: repairdesk
+      POSTGRES_PASSWORD: repairdesk
+      POSTGRES_DB: repairdesk
+    # Host port 5433 so it never collides with a natively installed Postgres on 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U repairdesk -d repairdesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

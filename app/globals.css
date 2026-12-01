@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * RepairDesk design tokens — change the brand in ONE place.
+ * shadcn/ui components read the semantic names (--primary, --border, …);
+ * our own components additionally use the status/tone tokens below.
+ * The design is light-only by spec, so there is no dark palette.
+ */
+:root {
+  /* Brand */
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --primary-foreground: #ffffff;
+  --primary-light: #eef2ff;
+  --primary-light-foreground: #4338ca;
+
+  /* Surfaces & text */
+  --background: #f9fafb;
+  --foreground: #101828;
+  --card: #ffffff;
+  --card-foreground: #101828;
+  --popover: #ffffff;
+  --popover-foreground: #101828;
+  --sidebar: #ffffff;
+  --muted: #f2f4f7;
+  --muted-foreground: #667085;
+  --secondary: #ffffff;
+  --secondary-foreground: #344054;
+  --accent: #f9fafb;
+  --accent-foreground: #101828;
+  --border: #eaecf0;
+  --input: #d0d5dd;
+  --ring: #a5b4fc;
+  --destructive: #d92d20;
+
+  /* Status tones: background / text pairs */
+  --success-soft: #ecfdf3;
+  --success: #027a48;
+  --warning-soft: #fffaeb;
+  --warning: #b54708;
+  --danger-soft: #fef3f2;
+  --danger: #b42318;
+  --info-soft: #eff8ff;
+  --info: #175cd3;
+  --neutral-soft: #f2f4f7;
+  --neutral: #344054;
+  --ready-soft: #f0fdf9;
+  --ready: #107569;
+
+  /* Charts */
+  --chart-1: #6366f1;
+  --chart-2: #a5b4fc;
+  --chart-3: #12b76a;
+  --chart-4: #f79009;
+  --chart-5: #f04438;
+
+  --radius: 0.5rem; /* rounded-lg = 8px for buttons/inputs, rounded-xl = 12px for cards */
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-light: var(--primary-light);
+  --color-primary-light-foreground: var(--primary-light-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-ready: var(--ready);
+  --color-ready-soft: var(--ready-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+
+  /* Very subtle card shadow from the reference design */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground text-sm antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Printable job slip (used from the job detail page). */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+}
