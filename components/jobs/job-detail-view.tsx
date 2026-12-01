@@ -143,7 +143,9 @@ export function JobDetailView({ job, viewer, technicians = [], backHref, backLab
                 ))}
               </ul>
             )}
-            {canUpload && <PhotoUploader jobId={job.id} allowAfter={canUploadAfter} />}
+            {/* Keyed on allowAfter: when the repair starts, the uploader remounts and defaults
+                to "After repair" instead of keeping the "Before" choice from page load. */}
+            {canUpload && <PhotoUploader key={String(canUploadAfter)} jobId={job.id} allowAfter={canUploadAfter} />}
           </Card>
 
           <Card title="Timeline">

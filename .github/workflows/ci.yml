@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Throwaway values for the CI runner only (never real secrets).
+env:
+  DATABASE_URL: postgresql://repairdesk:repairdesk@localhost:5432/repairdesk?schema=public
+  AUTH_SECRET: ci-only-auth-secret-not-used-anywhere-else
+  AUTH_TRUST_HOST: "true"
+  APP_URL: http://localhost:3000
+  CRON_SECRET: ci-only-cron-secret
+
+jobs:
+  checks:
+    name: Lint · Typecheck · Unit tests · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  integration:
+    name: Integration tests (Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: repairdesk
+          POSTGRES_PASSWORD: repairdesk
+          POSTGRES_DB: repairdesk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U repairdesk" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Creates and migrates repairdesk_test automatically (tests/integration/global-setup.ts).
+      - name: Integration tests
+        run: npm run test:integration
+
+  e2e:
+    name: E2E (Playwright)
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: repairdesk
+          POSTGRES_PASSWORD: repairdesk
+          POSTGRES_DB: repairdesk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U repairdesk" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Builds the app, seeds repairdesk_e2e, runs the full admin → tech → customer flow.
+      - name: E2E tests
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
