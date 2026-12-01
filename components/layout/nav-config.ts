@@ -27,7 +27,8 @@ export const NAV_ITEMS: Record<AppRole, NavItem[]> = {
     { label: "Reports", href: "/admin/reports", icon: BarChart3 },
     { label: "Audit log", href: "/admin/audit-log", icon: History },
   ],
-  TECHNICIAN: [{ label: "My jobs", href: "/tech", icon: KanbanSquare, exact: true }],
+  // Not exact: /tech/jobs/[id] should keep "My jobs" highlighted.
+  TECHNICIAN: [{ label: "My jobs", href: "/tech", icon: KanbanSquare }],
 };
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
