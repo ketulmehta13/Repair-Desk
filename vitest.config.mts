@@ -11,8 +11,22 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     restoreMocks: true,
+    projects: [
+      // Fast, no database: `npm test`
+      { extends: true, test: { name: "unit", include: ["tests/unit/**/*.test.ts"] } },
+      // Real Postgres (*_test database, auto-created + migrated): `npm run test:integration`
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.int.test.ts"],
+          globalSetup: ["tests/integration/global-setup.ts"],
+          fileParallelism: false, // tests share one database
+          testTimeout: 20_000,
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       include: ["lib/**/*.ts"],

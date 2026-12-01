@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { homePathFor, type AppRole } from "@/lib/access";
+import { AppError } from "@/lib/errors";
 
 export interface CurrentUser {
   id: string;
@@ -14,18 +15,16 @@ export interface CurrentUser {
 }
 
 /** Thrown by server actions / route handlers when the actor lacks permission. */
-export class ForbiddenError extends Error {
-  readonly status = 403;
+export class ForbiddenError extends AppError {
   constructor(message = "You do not have permission to do this.") {
-    super(message);
+    super("FORBIDDEN", message);
     this.name = "ForbiddenError";
   }
 }
 
-export class UnauthenticatedError extends Error {
-  readonly status = 401;
+export class UnauthenticatedError extends AppError {
   constructor(message = "Please sign in to continue.") {
-    super(message);
+    super("UNAUTHENTICATED", message);
     this.name = "UnauthenticatedError";
   }
 }

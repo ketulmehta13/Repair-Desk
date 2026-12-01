@@ -8,7 +8,9 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    // `prisma generate` doesn't need a DB, so CI can run postinstall without DATABASE_URL.
-    url: process.env.DATABASE_URL ?? "",
+    // CLI only (migrate/seed). Hosted Postgres poolers can break migrations, so prefer the
+    // direct connection when provided; the app itself connects via DATABASE_URL (lib/db.ts).
+    // `prisma generate` needs no DB, so CI can run postinstall without either variable.
+    url: process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL ?? "",
   },
 });
