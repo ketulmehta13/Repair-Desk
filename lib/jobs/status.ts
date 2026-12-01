@@ -48,6 +48,10 @@ export function getJobProgress(status: JobStatus): number {
   return JOB_STATUS_META[status].progress;
 }
 
+export function statusLabel(status: JobStatus): string {
+  return JOB_STATUS_META[status].label;
+}
+
 export function statusTone(status: JobStatus): StatusTone {
   return JOB_STATUS_META[status].tone;
 }

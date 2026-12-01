@@ -11,7 +11,24 @@ export interface TemplateContext {
   amountPaise: number | null;
 }
 
-export type NotificationTemplate = "job_received" | "job_quote_sent" | "job_ready" | "job_paid" | "job_delivered";
+export type NotificationTemplate =
+  | "job_received"
+  | "job_quote_sent"
+  | "job_ready"
+  | "job_paid"
+  | "job_delivered"
+  | "quote_reminder"
+  | "pickup_reminder";
+
+/** Reminder copy sent by the daily crons (not tied to a status change). */
+export function renderReminder(kind: "quote_reminder" | "pickup_reminder", c: TemplateContext): string {
+  const amount = c.amountPaise !== null ? formatPaise(c.amountPaise) : null;
+  return kind === "quote_reminder"
+    ? `Hi ${firstName(c.customerName)}, a reminder from ${c.shopName}: your repair quote for ${c.device} (job ${c.jobNumber})` +
+        `${amount ? ` is ${amount}` : ""} is waiting for your approval. Approve or decline here: ${c.trackingUrl}`
+    : `Hi ${firstName(c.customerName)}, your ${c.device} (job ${c.jobNumber}) is repaired and waiting for you at ${c.shopName}. ` +
+        `Please collect it soon.${amount ? ` Amount due: ${amount}.` : ""} Details: ${c.trackingUrl}`;
+}
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 

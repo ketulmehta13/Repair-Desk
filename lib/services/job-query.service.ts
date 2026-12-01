@@ -101,3 +101,34 @@ export async function listJobs(params: JobListParams) {
 }
 
 export type JobListRow = Awaited<ReturnType<typeof listJobs>>["rows"][number];
+
+export const EXPORT_LIMIT = 10_000;
+
+/** Same tab/search/filters as the jobs list, unpaginated, for CSV export. */
+export async function exportJobs(params: JobListParams) {
+  const tab = JOB_TABS.find((t) => t.value === params.tab)!;
+  const base = filterWhere(params);
+  const where: Prisma.JobWhereInput = tab.statuses ? { ...base, status: { in: [...tab.statuses] } } : base;
+  return db.job.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: EXPORT_LIMIT,
+    select: {
+      jobNumber: true,
+      status: true,
+      deviceType: true,
+      brand: true,
+      model: true,
+      serialOrImei: true,
+      problemDescription: true,
+      quoteAmountPaise: true,
+      finalAmountPaise: true,
+      createdAt: true,
+      expectedReadyAt: true,
+      deliveredAt: true,
+      customer: { select: { name: true, phone: true } },
+      technician: { select: { name: true } },
+      payments: { where: { status: "PAID" }, select: { amountPaise: true } },
+    },
+  });
+}

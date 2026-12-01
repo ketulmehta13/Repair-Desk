@@ -75,8 +75,11 @@ export default async function JobsPage({ searchParams }: PageProps<"/admin/jobs"
         description="Every device in the shop, from drop-off to pickup."
         actions={
           <>
-            <Button variant="outline" disabled title="CSV export arrives in phase 7">
-              <Download aria-hidden /> Export
+            <Button variant="outline" asChild>
+              {/* Same tab + filters as on screen, so the CSV matches what the admin sees. */}
+              <a href={href({ tab: tabParam, ...filters }).replace("/admin/jobs", "/api/jobs/export")} download>
+                <Download aria-hidden /> Export
+              </a>
             </Button>
             <Button asChild>
               <Link href="/admin/jobs/new">

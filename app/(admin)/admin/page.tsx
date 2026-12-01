@@ -34,8 +34,10 @@ export default async function DashboardPage() {
         description="How the shop is doing today."
         actions={
           <>
-            <Button variant="outline" disabled title="CSV export arrives in phase 7">
-              <Download aria-hidden /> Export
+            <Button variant="outline" asChild>
+              <a href="/api/jobs/export" download>
+                <Download aria-hidden /> Export
+              </a>
             </Button>
             <Button asChild>
               <Link href="/admin/jobs/new">
